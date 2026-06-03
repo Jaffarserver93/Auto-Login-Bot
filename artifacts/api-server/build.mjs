@@ -99,7 +99,9 @@ async function buildAll() {
       "playwright",
       "puppeteer",
       "puppeteer-core",
+      "puppeteer-real-browser",
       "electron",
+      "ws",
     ],
     sourcemap: "linked",
     plugins: [

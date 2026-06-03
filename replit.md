@@ -1,36 +1,62 @@
-# [Project name]
+# AFK Bot Dashboard
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A browser automation bot that auto-logs into a target website and keeps a session alive. The dashboard shows a live 1280×1080 screenshot preview, uptime counter, and real-time audit log — all streamed via WebSocket.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API + bot server (port 8080)
+- `pnpm --filter @workspace/dashboard run dev` — run the dashboard frontend
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- API: Express 5 + ws (WebSocket server)
+- Bot: puppeteer-real-browser + Chromium (Termux-compatible)
+- Frontend: React + Vite + Tailwind CSS
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/api-server/src/services/bot.ts` — Puppeteer bot service (login, screenshot loop, WS broadcast)
+- `artifacts/api-server/src/routes/bot.ts` — REST endpoints for bot control
+- `artifacts/dashboard/src/App.tsx` — Dashboard UI (WebSocket client, live preview, audit log)
+- `.env.example` — All configurable env vars with docs
+
+## Configuration (`.env` file)
+
+Copy `.env.example` to `.env` and fill in:
+
+```
+BOT_LOGIN_URL=https://yoursite.com/auth/login
+BOT_TARGET_URL=https://yoursite.com/dashboard
+BOT_USERNAME=your_email_or_username
+BOT_PASSWORD=your_password
+```
+
+### Termux setup
+
+```bash
+pkg install chromium nodejs
+# Then set CHROMIUM_PATH in .env:
+CHROMIUM_PATH=/data/data/com.termux/files/usr/bin/chromium-browser
+```
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- WebSocket at `/api/ws` — screenshots streamed as base64 JPEG at ~1fps, status + logs broadcast on change
+- Bot auto-starts on server launch if all 4 env vars are set (`BOT_AUTO_START=false` to disable)
+- Screenshots capped at JPEG quality 60 to reduce bandwidth on Termux mobile connections
+- puppeteer-real-browser is externalized from esbuild bundle (loaded at runtime)
+- Audit log kept in-memory (last 200 entries), broadcast to all connected dashboard clients
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Auto-login to any site via `/auth/login` using credentials from `.env`
+- Live 1280×1080 browser preview streamed to dashboard at 1fps
+- Uptime tracker, FPS counter, frame counter
+- Start / Stop / Restart controls on the dashboard
+- Audit log shows every bot action in real time
 
 ## User preferences
 
@@ -38,7 +64,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Run `pnpm approve-builds` if pnpm warns about ignored build scripts (needed for `sleep` dep of puppeteer-real-browser)
+- On Termux, install Chromium via `pkg install chromium` and set `CHROMIUM_PATH` in `.env`
+- The bot runs headless=false inside puppeteer-real-browser but uses a virtual framebuffer — no display needed on Termux
 
 ## Pointers
 
