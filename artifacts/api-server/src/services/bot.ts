@@ -263,7 +263,7 @@ async function startBot() {
           }
         } catch {}
       }
-    }, 1000);
+    }, 100);
 
     if (statusCheckInterval) clearInterval(statusCheckInterval);
     statusCheckInterval = setInterval(() => {
